@@ -1,0 +1,3 @@
+Atlas data handling
+Uploaded files are staged temporarily for extraction. The demo data is synthetic.
+The Atlas data steward is Mei. The review checklist asks reviewers to inspect excerpts before accepting an answer.

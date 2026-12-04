@@ -11,8 +11,6 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent
 
-UPLOAD_DIR = BASE_DIR / "uploads"
-VECTOR_DB_PATH = BASE_DIR / "vector_db"
 SAMPLE_DOCS_DIR = BASE_DIR / "data" / "samples"
 
 # ----------------------------------
@@ -80,6 +78,8 @@ RETRIEVER_FETCH_K = int(
 MAX_FILE_SIZE_MB = int(
     os.getenv("MAX_FILE_SIZE_MB", "10")
 )
+
+MAX_DOCUMENTS = 5
 
 ALLOWED_EXTENSIONS = {
     ".pdf",

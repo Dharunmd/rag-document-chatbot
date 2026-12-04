@@ -24,3 +24,8 @@ __pycache__/
 
 # Node (leftover lockfile from experiments)
 node_modules/
+
+.env.*
+!.env.example
+.streamlit/secrets.toml
+retrieval-results.csv

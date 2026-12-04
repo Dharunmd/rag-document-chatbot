@@ -8,8 +8,18 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from config import CHUNK_OVERLAP, CHUNK_SIZE
 
 
+class NoExtractableTextError(ValueError):
+    """An otherwise supported document has no readable text."""
+
+
 def split_documents(documents, source_name: str):
     """Split loaded pages into overlapping chunks with traceable metadata."""
+
+    documents = [doc for doc in documents if doc.page_content.strip()]
+    if not documents:
+        raise NoExtractableTextError(
+            "No readable text found. For scanned PDFs, run OCR before uploading."
+        )
 
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=CHUNK_SIZE,

@@ -1,7 +1,6 @@
 """Basic checks for the RAG pipeline modules."""
 
 import os
-from pathlib import Path
 
 import pytest
 
@@ -36,3 +35,24 @@ def test_embedding_model_loads():
     model = load_embedding_model()
     vector = model.embed_query("retrieval augmented generation")
     assert len(vector) > 0
+
+
+def test_empty_text_has_actionable_error(tmp_path):
+    from src.document_loader import NoExtractableTextError, load_document
+
+    document = tmp_path / "blank.txt"
+    document.write_text("  \n", encoding="utf-8")
+    with pytest.raises(NoExtractableTextError, match="No readable text"):
+        load_document(str(document))
+
+
+def test_image_only_pdf_has_actionable_error(tmp_path):
+    from pypdf import PdfWriter
+    from src.document_loader import NoExtractableTextError, load_document
+
+    document = tmp_path / "no-text-layer.pdf"
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)
+    writer.write(document)
+    with pytest.raises(NoExtractableTextError, match="OCR"):
+        load_document(str(document))

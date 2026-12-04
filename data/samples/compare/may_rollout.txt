@@ -1,0 +1,4 @@
+Atlas rollout, May
+The support search launch is May 6. Arun leads the rollout.
+The second release uses a 12-hour review window for high-priority feedback.
+The rollout serves 90 support agents.

@@ -1,0 +1,4 @@
+Operations FAQ (cross-project)
+Support agents use the general desk portal to report connection problems.
+Launch dates for individual pilots and rollouts are recorded in their project briefs, not in this FAQ.
+A 12-hour service-level target applies to weekend account recovery, not to feedback review.

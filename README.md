@@ -1,163 +1,69 @@
-# 📄 DocuQuery — Chat With Your Documents, Backed by Real Sources
+# DocuQuery
 
-**Ask questions about any PDF, DOCX, or TXT file and get answers with the exact source chunks that prove them — no hallucinations, no guessing.**
+DocuQuery lets you ask questions about a long document and inspect the passages sent to the language model. It supports text-layer PDF, DOCX, TXT and Markdown. It compares up to five documents per workspace and runs evidence search without an API key. It is a RAG prototype, not a guarantee of correct answers.
 
-[![CI](https://github.com/Dharunmd/rag-document-chatbot/actions/workflows/ci.yml/badge.svg)](https://github.com/Dharunmd/rag-document-chatbot/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/github/license/Dharunmd/rag-document-chatbot)](LICENSE)
-[![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3110/)
-[![Streamlit App](https://img.shields.io/badge/demo-live-brightgreen)](https://rag-document-chatbot-mtkgf2ug7veksbd8mcsf2s.streamlit.app)
-[![GitHub stars](https://img.shields.io/github/stars/Dharunmd/rag-document-chatbot?style=social)](https://github.com/Dharunmd/rag-document-chatbot/stargazers)
+[Screenshot of the original single-document interface](docs/screenshot-main.png)
 
-**[🚀 Try the live demo](https://rag-document-chatbot-mtkgf2ug7veksbd8mcsf2s.streamlit.app)** · **[⭐ Star this repo](#)** if it's useful to you — it helps others discover it too.
+## Start here
 
----
-## 🎬 See it in Action
+Use **Python 3.11**. Evidence mode defaults to offline word matching; it needs neither an API key nor a model download after installation. Generated answers require your own [Groq API key](https://console.groq.com/keys).
 
-![RAG Chatbot Demo](docs/screenshot-main.png)
-
-Upload a PDF, ask questions, and receive answers grounded in the document with source citations.
-
----
-
-## Why DocuQuery?
-
-Generic chatbots (and copy-pasting into ChatGPT) make things up when they don't know the answer. DocuQuery only answers from **your** document, and shows you the exact passage it used — so you can verify every answer in one click.
-
-## ✨ Features
-
-- 📂 **Multi-format ingestion** — PDF, DOCX, TXT, Markdown
-- 🔍 **MMR retrieval** — diverse, non-redundant context chunks (ChromaDB)
-- 🧠 **Free local embeddings** — HuggingFace `all-MiniLM-L6-v2`, no embedding API cost
-- ⚡ **Gemini 2.0 Flash** — fast, cheap, accurate generation
-- 📌 **Source-cited answers** — every response shows the chunk it came from
-- 🚫 **Grounded refusal** — says "I don't know" instead of hallucinating
-- 🐳 **One-command Docker deploy**
-- ✅ **CI-tested** with pytest + GitHub Actions
-
-## 🏗 Architecture
-
-```text
-Upload (PDF/DOCX/TXT/MD)
-        │
-        ▼
-  Document Loader ──▶ Text Splitter (1000 chars / 200 overlap)
-        │
-        ▼
-  HuggingFace Embeddings ──▶ ChromaDB (persisted vector index)
-        │
-User Question ──▶ Query Embedding ──▶ MMR Retriever (k=4)
-        │
-        ▼
-  Gemini 2.0 Flash + grounded prompt ──▶ Answer + cited source chunks
-```
-
-## 🚀 Quick Start (5 minutes)
-
-```bash
+```sh
 git clone https://github.com/Dharunmd/rag-document-chatbot.git
 cd rag-document-chatbot
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-
-cp .env.example .env
-# Add your free GOOGLE_API_KEY from https://aistudio.google.com/app/apikey
-
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+# Optional for generated answers: cp .env.example .env, then set GROQ_API_KEY.
+# Optional for semantic search: python -m pip install -r requirements-semantic.txt.
 streamlit run app.py
 ```
 
-Open **http://localhost:8501** → sidebar → **Load sample** → ask: *"What is this document about?"*
+On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1` and use `Copy-Item .env.example .env`. Use `py -3.11 -m venv .venv` if `python3.11` isn't on your PATH.
 
-### 🐳 Or run with Docker
+Open `http://localhost:8501` and click **Load comparison demo**. Check **Compare exactly two files**, choose the April pilot and May rollout, and ask **“What were the Atlas launch dates in April and May?”**. Inspect one passage from each source. Turn comparison off to try ordinary search. Select `may_rollout.txt` in **Search scope** and ask again; only May evidence should appear. With a Groq key, toggle generation and ask the model to compare the dates. To try semantic retrieval, install `requirements-semantic.txt`, uncheck **Use offline word matching**, and re-index. First use downloads the MiniLM model.
 
-```bash
-cp .env.example .env   # add your API key
-docker compose up --build
+Alternatively, for offline retrieval in Docker, create a blank `.env` using the example and run `docker compose up --build`. The included Compose setup binds to localhost. The default image does not install the optional MiniLM dependencies.
+
+## How it works
+
+1. **Load and split:** The loader extracts text, adds file/page information where available, and creates overlapping chunks (1,000 characters with 200 overlap by default).
+2. **Embed and index:** The offline baseline embeds word counts; optional MiniLM embeds semantic similarity locally. Chroma keeps one in-memory collection per workspace.
+3. **Retrieve:** The question is embedded in the same space. Maximal marginal relevance (MMR) favors relevant passages without simply returning near-duplicates. Defaults: 4 returned chunks from 12 candidates.
+4. **Inspect or generate:** Evidence mode shows ranked passages without contacting a model. Optional Groq generation receives labeled excerpts and is prompted to cite them. The labels and excerpts make answers inspectable; they do not verify correctness.
+
+| File | Responsibility |
+| --- | --- |
+| `app.py` | Streamlit UI and active-document state |
+| `src/document_loader.py` | Text extraction, chunking and metadata |
+| `src/embeddings.py`, `src/vector_store.py` | Cached local embeddings and per-document collections |
+| `src/retriever.py`, `src/llm_chain.py` | MMR retrieval and Groq generation |
+| `src/pipeline.py` | Combines indexing, querying, and lifecycle operations |
+
+## Limits and data handling
+
+- No OCR: image-only PDFs need OCR before upload. DOCX loading reads paragraphs, not table cells. Each session has one workspace of up to five documents. Previous chat turns are not sent as model context.
+- Uploads are staged in a temporary directory for parsing. Collections are in process memory and removed on explicit clear or replacement. Closing a browser tab does not guarantee immediate cleanup; remaining collections disappear at process restart.
+- Embeddings are generated locally. Only if you enable Groq generation are the selected excerpts and your question sent to Groq. Use only non-sensitive documents. This is not a hardened multi-tenant service.
+- Retrieval can miss evidence and the model can still generate unsupported claims. Inspect returned passages before relying on the answer.
+
+## Measure retrieval
+
+```sh
+python -m scripts.evaluate_retrieval --csv retrieval-results.csv
+# With the optional semantic dependencies installed:
+python -m scripts.evaluate_retrieval --semantic
 ```
 
-### ☁️ Or skip setup entirely
+The benchmark reports first-result hit rate, whether all expected files are among the top three unique returned sources, and mean reciprocal rank (how early the first relevant file appears). It uses a small synthetic corpus with distractors and multi-source questions. It tests retrieval only, **not answer accuracy or abstention**.
 
-**[Try the hosted demo →](https://rag-document-chatbot-mtkgf2ug7veksbd8mcsf2s.streamlit.app)**
+## Test and contribute
 
-## 💬 Usage Example
-
-```python
-from src.pipeline import RAGPipeline
-
-rag = RAGPipeline()
-rag.index_document("data/samples/sample.pdf")
-result = rag.query("What were the key findings?")
-
-print(result["answer"])
-print(result["sources"])  # exact chunks used
+```sh
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
 ```
 
-## 🧰 Tech Stack
+The default suite runs without a paid API key or embedding model download. It checks loaders, separate Chroma indexes with deterministic embeddings, and the Streamlit demo, source-filtered search and clear flow. See [CONTRIBUTING.md](CONTRIBUTING.md) for the live smoke test and starter tasks.
 
-Python 3.11 · Streamlit · LangChain · ChromaDB · sentence-transformers · Google Gemini API · Docker · GitHub Actions
-
-## 📂 Project Structure
-
-```text
-rag-document-chatbot/
-├── app.py                  # Streamlit frontend
-├── config.py                # Environment-driven settings
-├── src/
-│   ├── document_loader.py   # Parsing + chunking
-│   ├── embeddings.py        # Cached HuggingFace model
-│   ├── vector_store.py      # Chroma indexing
-│   ├── retriever.py         # MMR retrieval
-│   ├── llm_chain.py         # Gemini QA chain
-│   └── pipeline.py          # Index + query orchestration
-├── tests/                   # Pipeline unit tests
-├── data/samples/             # Demo document
-├── Dockerfile
-└── docker-compose.yml
-```
-
-## ❓ FAQ
-
-**Does it work with scanned PDFs?**
-Not yet — scanned (image-only) PDFs need OCR, which isn't implemented. Text-layer PDFs work fine.
-
-**Can I use a different LLM instead of Gemini?**
-The `llm_chain.py` module is the only place tied to Gemini — swapping in OpenAI/Claude/Ollama is a small change. PRs welcome.
-
-**Is my document data stored anywhere?**
-No — ChromaDB is persisted locally/in your deployment only. Nothing is sent anywhere except the retrieved chunks to the Gemini API for answer generation.
-
-**Can I query multiple documents at once?**
-Not yet — currently single-document mode. Multi-doc collections are on the roadmap.
-
-## 🗺 Roadmap
-
-- [ ] Multi-document collections
-- [ ] OCR support for scanned PDFs
-- [ ] Persistent chat history
-- [ ] Pluggable LLM backend (OpenAI / Claude / local models)
-- [ ] Citation highlighting in the UI
-
-## 🤝 Contributing
-
-Contributions are welcome! Good first issues are tagged [`good first issue`](https://github.com/Dharunmd/rag-document-chatbot/labels/good%20first%20issue).
-
-1. Fork the repo
-2. Create a branch: `git checkout -b feature/your-feature`
-3. Commit and push
-4. Open a PR
-
-## 📋 Resume Bullet (for students using this as a portfolio project)
-
-> **DocuQuery — RAG Document Q&A System** | Python, LangChain, ChromaDB, Gemini
-> Built an end-to-end retrieval-augmented generation app indexing PDF/DOCX/TXT documents into ChromaDB with HuggingFace embeddings; answers queries via Google Gemini using MMR retrieval and inline source attribution. Deployed with Streamlit and Docker, with CI via pytest + GitHub Actions.
-
-## ⭐ Found this useful?
-
-If DocuQuery helped you, learn from it, or saved you time — **please star the repo**. It genuinely helps other students and developers find it.
-
-## Author
-
-**Dharun M** · [GitHub](https://github.com/Dharunmd)
-
-## License
-
-MIT — see [LICENSE](LICENSE)
+Licensed under the [MIT License](LICENSE).
