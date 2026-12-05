@@ -1,6 +1,6 @@
 # DocuQuery
 
-**Ask your documents. See the evidence.** DocuQuery is an MIT-licensed document Q&A workspace that lets you search up to five files, compare two sources side by side, and export the passages behind a result. The default evidence mode runs without an API key.
+DocuQuery helps you find a specific detail in a long PDF or check whether two documents disagree. It shows the source passages next to the result so you can read them for yourself. Search up to five files, compare two side by side, or download the passages. No API key is needed for evidence search.
 
 [Try the live demo](https://rag-document-chatbot-mtkgf2ug7veksbd8mcsf2s.streamlit.app/) · [Find a first contribution](docs/first-contributions.md) · [Read the architecture](docs/architecture.md)
 
@@ -10,7 +10,7 @@
 
 ![DocuQuery workflow: load documents, search passages, inspect evidence](docs/workflow.svg)
 
-## Try it in 30 seconds
+## Try the demo
 
 1. Open the [live demo](https://rag-document-chatbot-mtkgf2ug7veksbd8mcsf2s.streamlit.app/) and click **Load comparison demo**. If the app is asleep, use the wake button.
 2. Choose **Compare two files**, then select `april_pilot.txt` and `may_rollout.txt`.
@@ -59,4 +59,4 @@ On **10 synthetic cases**, the offline baseline retrieved a relevant source firs
 
 Try the demo, pick a [small first task](docs/first-contributions.md), or [report a reproducible bug](https://github.com/Dharunmd/rag-document-chatbot/issues/new?template=bug_report.md). Start with the [contributor guide](CONTRIBUTING.md) for setup and review expectations.
 
-If the evidence view is useful to you, a star helps other people find the project. Code is available under the [MIT License](LICENSE).
+Maintained by [Dharun M](https://github.com/Dharunmd). Released under the [MIT License](LICENSE).
