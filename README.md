@@ -1,15 +1,26 @@
 # DocuQuery
 
-[Try the hosted demo](https://rag-document-chatbot-mtkgf2ug7veksbd8mcsf2s.streamlit.app/). Use the bundled examples or non-sensitive files.
+**Ask your documents. See the evidence.** DocuQuery is an MIT-licensed document Q&A workspace that lets you search up to five files, compare two sources side by side, and export the passages behind a result. The default evidence mode runs without an API key.
 
+[Try the live demo](https://rag-document-chatbot-mtkgf2ug7veksbd8mcsf2s.streamlit.app/) · [Find a first contribution](docs/first-contributions.md) · [Read the architecture](docs/architecture.md)
 
-DocuQuery lets you ask questions about a long document and inspect the passages sent to the language model. It supports text-layer PDF, DOCX, TXT and Markdown. It compares up to five documents per workspace and runs evidence search without an API key. It is a RAG prototype, not a guarantee of correct answers.
+[![CI](https://github.com/Dharunmd/rag-document-chatbot/actions/workflows/ci.yml/badge.svg)](https://github.com/Dharunmd/rag-document-chatbot/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-0e8074)](LICENSE)
+![Python 3.11](https://img.shields.io/badge/python-3.11-245d93)
 
-[Screenshot of the original single-document interface](docs/screenshot-main.png)
+![DocuQuery workflow: load documents, search passages, inspect evidence](docs/workflow.svg)
 
-## Start here
+## Try it in 30 seconds
 
-Use **Python 3.11**. Evidence mode defaults to offline word matching; it needs neither an API key nor a model download after installation. Generated answers require your own [Groq API key](https://console.groq.com/keys).
+1. Open the [live demo](https://rag-document-chatbot-mtkgf2ug7veksbd8mcsf2s.streamlit.app/) and click **Load comparison demo**. If the app is asleep, use the wake button.
+2. Choose **Compare two files**, then select `april_pilot.txt` and `may_rollout.txt`.
+3. Ask **“When did each launch?”** Check the passages for **April 18** and **May 6**, then try **Download evidence report**.
+
+The sample data is synthetic. Comparison returns one retrieved passage per file; it does not generate an answer. Use **Evidence search** for one file or the full workspace. Optional **Groq answer** mode generates text using retrieved passages.
+
+## Run locally
+
+Use Python 3.11. After installation, evidence search requires neither a model download nor a key.
 
 ```sh
 git clone https://github.com/Dharunmd/rag-document-chatbot.git
@@ -17,60 +28,35 @@ cd rag-document-chatbot
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-# Optional for generated answers: cp .env.example .env, then set GROQ_API_KEY.
-# Optional for semantic search: python -m pip install -r requirements-semantic.txt.
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
-On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1` and use `Copy-Item .env.example .env`. Use `py -3.11 -m venv .venv` if `python3.11` isn't on your PATH.
+Open [localhost:8501](http://localhost:8501). On Windows PowerShell, create the environment with `py -3.11 -m venv .venv` and activate it with `.\.venv\Scripts\Activate.ps1`.
 
-Open `http://localhost:8501` and click **Load comparison demo**. Check **Compare exactly two files**, choose the April pilot and May rollout, and ask **“What were the Atlas launch dates in April and May?”**. Inspect one passage from each source. Turn comparison off to try ordinary search. Select `may_rollout.txt` in **Search scope** and ask again; only May evidence should appear. With a Groq key, toggle generation and ask the model to compare the dates. To try semantic retrieval, install `requirements-semantic.txt`, uncheck **Use offline word matching**, and re-index. First use downloads the MiniLM model.
+- **Semantic retrieval:** Install `requirements-semantic.txt`, turn off **Use offline word matching**, and re-index uploaded files. MiniLM downloads its model on first use. The bundled demo always uses word matching.
+- **Generated answers:** Copy `.env.example` to `.env` and set your own `GROQ_API_KEY`. Generation remains opt-in.
+- **Docker:** Copy `.env.example` to `.env` and run `docker compose up --build`. Compose binds to localhost. The default image does not install optional MiniLM dependencies.
 
-Alternatively, for offline retrieval in Docker, create a blank `.env` using the example and run `docker compose up --build`. The included Compose setup binds to localhost. The default image does not install the optional MiniLM dependencies.
+## What is tested
 
-## How it works
-
-1. **Load and split:** The loader extracts text, adds file/page information where available, and creates overlapping chunks (1,000 characters with 200 overlap by default).
-2. **Embed and index:** The offline baseline embeds word counts; optional MiniLM embeds semantic similarity locally. Chroma keeps one in-memory collection per workspace.
-3. **Retrieve:** The question is embedded in the same space. Maximal marginal relevance (MMR) favors relevant passages without simply returning near-duplicates. Defaults: 4 returned chunks from 12 candidates.
-4. **Inspect or generate:** Evidence mode shows ranked passages without contacting a model. Optional Groq generation receives labeled excerpts and is prompted to cite them. The labels and excerpts make answers inspectable; they do not verify correctness.
-
-| File | Responsibility |
-| --- | --- |
-| `app.py` | Streamlit UI and active-document state |
-| `src/document_loader.py` | Text extraction, chunking and metadata |
-| `src/embeddings.py`, `src/vector_store.py` | Cached local embeddings and per-document collections |
-| `src/retriever.py`, `src/llm_chain.py` | MMR retrieval and Groq generation |
-| `src/pipeline.py` | Combines indexing, querying, and lifecycle operations |
-
-## Limits and data handling
-
-- No OCR: image-only PDFs need OCR before upload. DOCX loading reads paragraphs, not table cells. Each session has one workspace of up to five documents. Previous chat turns are not sent as model context.
-- Uploads are staged in a temporary directory for parsing. Collections are in process memory and removed on explicit clear or replacement. Closing a browser tab does not guarantee immediate cleanup; remaining collections disappear at process restart.
-- Embeddings are generated locally. Only if you enable Groq generation are the selected excerpts and your question sent to Groq. Use only non-sensitive documents. This is not a hardened multi-tenant service.
-- Retrieval can miss evidence and the model can still generate unsupported claims. Inspect returned passages before relying on the answer.
-
-## Measure retrieval
-
-```sh
-python -m scripts.evaluate_retrieval --csv retrieval-results.csv
-# With the optional semantic dependencies installed:
-python -m scripts.evaluate_retrieval --semantic
-```
-
-The benchmark reports first-result hit rate, whether all expected files are among the top three unique returned sources, and mean reciprocal rank (how early the first relevant file appears). It uses a small synthetic corpus with distractors and multi-source questions. It tests retrieval only, **not answer accuracy or abstention**.
-
-## Test and contribute
+The default suite covers source filtering, workspace isolation, replacement behavior, and the Streamlit demo. No live API key is needed.
 
 ```sh
 python -m pip install -r requirements-dev.txt
 python -m pytest -q
+python -m scripts.evaluate_retrieval
 ```
 
-The default suite runs without a paid API key or embedding model download. It checks loaders, separate Chroma indexes with deterministic embeddings, and the Streamlit demo, source-filtered search and clear flow. See [CONTRIBUTING.md](CONTRIBUTING.md) for the live smoke test and starter tasks.
+On **10 synthetic cases**, the offline baseline retrieved a relevant source first in **7/10** and returned every expected source in the top three in **7/10** (MRR **0.80**). This measures **retrieval**, not answer accuracy. Try adding a harder case in the [starter tasks](docs/first-contributions.md).
 
-Licensed under the [MIT License](LICENSE).
+## Limits and privacy
 
-## Architecture
+- Upload text-layer PDF, DOCX, TXT or Markdown, up to five files of 10 MB each. Scanned PDFs need OCR first. DOCX tables are not extracted yet.
+- Files are staged temporarily for indexing. Indexes are in memory and can be cleared from the workspace. The hosted instance is not designed for confidential documents.
+- **Evidence search does not send excerpts to Groq.** If you choose Groq generation, your question and selected passages are sent to that provider. Always inspect the evidence before relying on an answer.
 
-See [architecture and privacy notes](docs/architecture.md). The workspace supports evidence search, side-by-side comparison, and a downloadable evidence report. Groq is optional and off by default.
+## Contribute
+
+Try the demo, pick a [small first task](docs/first-contributions.md), or [report a reproducible bug](https://github.com/Dharunmd/rag-document-chatbot/issues/new?template=bug_report.md). Start with the [contributor guide](CONTRIBUTING.md) for setup and review expectations.
+
+If the evidence view is useful to you, a star helps other people find the project. Code is available under the [MIT License](LICENSE).

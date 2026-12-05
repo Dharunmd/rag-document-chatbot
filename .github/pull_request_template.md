@@ -1,7 +1,8 @@
 ## What changed and why?
 
 ## How was it tested?
+- [ ] I ran the relevant tests or explained why they were not needed.
+- [ ] For UI changes, I verified the bundled demo and included a screenshot if useful.
+- [ ] Examples contain no keys, private data or real user documents.
 
-## Known limitations or trade-offs?
-
-- [ ] No credentials, private files, or generated indexes are included.
+## Related issue and known limitations
