@@ -1,0 +1,12 @@
+.dq-hero {
+  padding: clamp(1.2rem, 4vw, 2.7rem);
+  margin: .15rem 0 1rem;
+  background: radial-gradient(ellipse at top right,#14564e 0%,#14303b 47%,#102233 85%);
+  border: 1px solid #35636e;
+  border-radius: 1.2rem;
+  color: #f2fbfa;
+}
+.dq-hero h1 { color: #f2fbfa; margin: .2rem 0; padding: 0; font-size: clamp(2.25rem, 5vw, 3.75rem); }
+.dq-hero p { color: #d5e8ea; margin: 0; font-size: 1.05rem; }
+.dq-kicker { color: #a0ead4; font-size: .74rem; font-weight: 700; letter-spacing: .13em; }
+[data-testid="stText"] { white-space: pre-wrap; overflow-wrap: anywhere; }

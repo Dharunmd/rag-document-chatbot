@@ -1,11 +1,12 @@
 [theme]
-primaryColor = "#2563eb"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f8fafc"
-textColor = "#0f172a"
+primaryColor = "#08786B"
+backgroundColor = "#F7FAFA"
+secondaryBackgroundColor = "#ECF3F4"
+textColor = "#142934"
 font = "sans serif"
 
 [server]
+maxUploadSize = 10
 headless = true
 enableXsrfProtection = true
 address = "0.0.0.0"

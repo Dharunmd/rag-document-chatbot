@@ -1,5 +1,8 @@
 # DocuQuery
 
+[Try the hosted demo](https://rag-document-chatbot-mtkgf2ug7veksbd8mcsf2s.streamlit.app/). Use the bundled examples or non-sensitive files.
+
+
 DocuQuery lets you ask questions about a long document and inspect the passages sent to the language model. It supports text-layer PDF, DOCX, TXT and Markdown. It compares up to five documents per workspace and runs evidence search without an API key. It is a RAG prototype, not a guarantee of correct answers.
 
 [Screenshot of the original single-document interface](docs/screenshot-main.png)
@@ -67,3 +70,7 @@ python -m pytest -q
 The default suite runs without a paid API key or embedding model download. It checks loaders, separate Chroma indexes with deterministic embeddings, and the Streamlit demo, source-filtered search and clear flow. See [CONTRIBUTING.md](CONTRIBUTING.md) for the live smoke test and starter tasks.
 
 Licensed under the [MIT License](LICENSE).
+
+## Architecture
+
+See [architecture and privacy notes](docs/architecture.md). The workspace supports evidence search, side-by-side comparison, and a downloadable evidence report. Groq is optional and off by default.
